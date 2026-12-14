@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мой говорящий свин — игра</title>
+<meta name="description" content="Мой говорящий свин — онлайн-игра с мультяшным поросёнком в духе «Моего говорящего Тома»: корми, играй, мой, укладывай спать, ходи по комнатам и говори — свин повторит писклявым голосом.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="Мой говорящий свин">
+<meta property="og:description" content="Игра-питомец: говорящий свин, пять комнат, пельмени и намаз.">
+<meta name="claude:search" content="Мой говорящий свин — игра-питомец в духе «Моего говорящего Тома» с мультяшным поросёнком. Пять комнат: гостиная, кухня, ванная, спальня и молельная, где можно сделать намаз по шагам. Корми, играй, мой, укладывай спать, говори — свин повторяет писклявым голосом.">
+<style>
+:root{--bg:#c9a97f;--ink:#3b2a1a;--card:#fff8ee;--bar:#e8788a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#4a3826;--ink:#f5e8d6;--card:#3a2d20}}
+:root[data-theme="dark"]{--bg:#4a3826;--ink:#f5e8d6;--card:#3a2d20}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;overflow:hidden}
+#app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;padding:8px 10px;gap:6px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:18px;margin:0}
+#coins{background:var(--card);padding:3px 12px;border-radius:20px;font-weight:700;font-size:14px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.st{background:var(--card);border-radius:10px;padding:3px 6px;font-size:12px;text-align:center}
+.bar{height:7px;border-radius:4px;background:rgba(0,0,0,.18);margin-top:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bar);transition:width .4s}
+#stage{flex:1;min-height:0;position:relative;border-radius:18px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+#room{position:absolute;inset:0}
+.d{position:absolute;line-height:1}
+#sw{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:94%;aspect-ratio:300/360;z-index:2}
+#svg{width:100%;height:100%;overflow:visible;cursor:pointer}
+#night{position:absolute;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .8s;z-index:3}
+#night.on{opacity:.5}
+#bubble{position:absolute;top:14%;left:50%;transform:translateX(-50%);background:#fff;color:#3b2a1a;padding:7px 14px;border-radius:18px;font-weight:600;font-size:15px;max-width:88%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:5}
+#bubble.on{opacity:1}
+#cap{position:absolute;left:8px;right:8px;top:8px;text-align:center;font-weight:700;font-size:14px;background:rgba(0,0,0,.5);color:#fff;border-radius:12px;padding:6px;display:none;z-index:6}
+#zzz{position:absolute;left:58%;top:22%;font-weight:800;font-size:26px;color:#fff;display:none;z-index:4;animation:zz 2.2s infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,10px)}50%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}
+.fx{position:absolute;pointer-events:none;z-index:5;font-size:34px}
+.rug{position:absolute;left:14%;right:14%;bottom:2%;height:20%;border-radius:8px;background:repeating-linear-gradient(90deg,#8f2d3f 0 10px,#b8485b 10px 14px);border:5px solid #e7c872;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.arch{position:absolute;left:30%;right:30%;top:8%;height:46%;border-radius:50% 50% 0 0;background:#1f4d41;box-shadow:inset 0 0 0 6px #e7c872}
+#panel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:44px}
+#panel button,#nav button,#talkRow button{font:inherit;border:0;cursor:pointer;color:var(--ink);background:var(--card);border-radius:14px;padding:7px 12px;font-size:14px;font-weight:600}
+#panel button:active,#nav button:active{transform:scale(.94)}
+#panel button.on{background:var(--bar);color:#fff}
+#panel button[disabled]{opacity:.5}
+#talkRow{display:none;width:100%;gap:6px}
+#talkRow.on{display:flex}
+#talkRow input{flex:1;font-size:16px;padding:8px;border-radius:12px;border:2px solid var(--bar);background:var(--card);color:var(--ink);min-width:0}
+#nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#nav button{padding:6px 0;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px}
+#nav button b{font-size:22px;font-weight:400}
+#nav button.on{background:var(--bar);color:#fff}
+/* pig */
+#char{transform-origin:150px 340px}
+#up{transform-origin:150px 285px;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+#legs{transform-origin:150px 340px;transition:transform .7s}
+#pos{transition:transform .7s}
+#head{transform-origin:150px 200px;transition:transform .5s}
+#breath{transform-origin:150px 285px;animation:br 3.2s ease-in-out infinite}
+@keyframes br{50%{transform:scale(1.015,1.025)}}
+#armL{transform-origin:94px 208px;transform:rotate(10deg);transition:transform .5s}
+#armR{transform-origin:206px 208px;transform:rotate(-10deg);transition:transform .5s}
+#tail{transform-origin:226px 262px;animation:wag 1.4s ease-in-out infinite}
+.happy #tail{animation-duration:.35s}
+@keyframes wag{50%{transform:rotate(16deg)}}
+#hair{transform-origin:150px 80px;animation:sway 4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(2.5deg)}}
+#earL{transform-origin:96px 95px;transition:transform .2s}#earR{transform-origin:204px 95px;transition:transform .2s}
+.twL #earL{transform:rotate(-16deg)}.twR #earR{transform:rotate(16deg)}
+.lid{animation:blink 4.5s infinite;transform:scaleY(0)}
+@keyframes blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+.sad .lid{animation:none;transform:scaleY(.42)}
+.sleep .lid{animation:none;transform:scaleY(1)}
+#eyesHappy,#eyesShut,#frown{opacity:0}
+.happy #eyesOpen{opacity:0}.happy #eyesHappy{opacity:1}
+.sleep #eyesShut{opacity:1}
+.sad #frown{opacity:1}.sad #smile{opacity:0}
+#mouth{transform-origin:150px 188px;transform:scaleY(.02)}
+.talk #mouth{animation:talk .24s infinite alternate}
+.talk #smile,.chew #smile,.yawn #smile{opacity:0}
+@keyframes talk{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.chew #mouth{animation:chew .35s infinite alternate}
+@keyframes chew{from{transform:scaleY(.1)}to{transform:scaleY(.6)}}
+.chew #head{animation:hc .35s infinite alternate}
+@keyframes hc{to{transform:translateY(4px) rotate(1.5deg)}}
+.yawn #mouth{transform:scaleY(1.25)}
+#suds{opacity:0;transition:opacity .4s}.suds #suds{opacity:1}
+.p-takbir #armL{transform:rotate(155deg)}.p-takbir #armR{transform:rotate(-155deg)}
+.p-fold #armL{transform:rotate(-105deg)}.p-fold #armR{transform:rotate(105deg)}
+.p-ruku #pos{transform:translateX(-35px)}.p-ruku #up{transform:translate(0,14px) rotate(80deg)}
+.p-ruku #armL,.p-ruku #armR{transform:rotate(-80deg)}
+.p-sujud #pos{transform:translateX(-55px)}.p-sujud #up{transform:translate(0,62px) rotate(92deg)}
+.p-sujud #legs{transform:scaleY(.45)}.p-sujud #armL,.p-sujud #armR{transform:rotate(-92deg)}
+.p-sit #up{transform:translate(0,40px)}.p-sit #legs{transform:scale(1.15,.45)}
+.sleep #head{transform:rotate(9deg) translateY(6px)}
+.tr #head{transform:rotate(12deg)}.tl #head{transform:rotate(-12deg)}
+#gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#gate .pg{font-size:72px}
+#gate h2{margin:0;font-size:22px}
+#gate input{font-size:18px;padding:12px;border-radius:14px;border:2px solid var(--bar);background:var(--card);color:var(--ink);width:min(300px,90%);text-align:center}
+#gate button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 28px;background:var(--bar);color:#fff;cursor:pointer;font-size:16px}
+#gerr{color:#c0392b;font-weight:600;min-height:20px}
+</style></head>
+<body>
+<div id="gate"><div class="pg">🐷</div><h2>Мой говорящий свин</h2><input id="pw" type="password" placeholder="Введите пароль" autocomplete="off"><button id="gb">Войти</button><div id="gerr"></div></div>
+<div id="app">
+<header><h1>🐷 Мой говорящий свин</h1><div id="coins">🪙 0</div></header>
+<div id="stats"></div>
+<div id="stage">
+<div id="room"></div>
+<div id="sw">
+<svg id="svg" viewBox="0 0 300 360">
+<defs><g id="earS"><path d="M96 84Q58 34 38 80Q36 112 92 108Z" fill="#f7b6c2"/><path d="M90 88Q64 62 52 86Q54 102 88 102Z" fill="#ee8fa3"/></g></defs>
+<ellipse id="shadow" cx="150" cy="342" rx="78" ry="9" fill="#000" opacity=".22" style="transform-origin:150px 342px"/>
+<g id="pos"><g id="char">
+<g id="legs">
+<rect x="94" y="270" width="46" height="62" rx="22" fill="#f7b6c2"/><ellipse cx="114" cy="334" rx="30" ry="11" fill="#ee8fa3"/>
+<rect x="160" y="270" width="46" height="62" rx="22" fill="#f7b6c2"/><ellipse cx="186" cy="334" rx="30" ry="11" fill="#ee8fa3"/>
+</g>
+<g id="breath"><g id="up">
+<g id="tail"><path d="M226 262q26-4 18-28q-6-14 10-22" fill="none" stroke="#ee8fa3" stroke-width="8" stroke-linecap="round"/></g>
+<ellipse cx="150" cy="226" rx="84" ry="72" fill="#f7b6c2"/>
+<ellipse id="belly" data-z="belly" cx="150" cy="238" rx="54" ry="50" fill="#fde0e6" style="transform-origin:150px 238px"/>
+<g id="armL"><ellipse cx="94" cy="238" rx="15" ry="38" fill="#f7b6c2"/><ellipse cx="94" cy="272" rx="14" ry="12" fill="#ee8fa3"/></g>
+<g id="armR"><ellipse cx="206" cy="238" rx="15" ry="38" fill="#f7b6c2"/><ellipse cx="206" cy="272" rx="14" ry="12" fill="#ee8fa3"/></g>
+<g id="head">
+<g id="earL"><use href="#earS"/></g><g id="earR"><use href="#earS" transform="translate(300 0) scale(-1 1)"/></g>
+<ellipse cx="150" cy="135" rx="88" ry="76" fill="#f7b6c2"/>
+<circle cx="88" cy="158" r="13" fill="#ff7f9a" opacity=".45"/><circle cx="212" cy="158" r="13" fill="#ff7f9a" opacity=".45"/>
+<g id="mouthG"><path id="smile" d="M122 192Q150 214 178 192" fill="none" stroke="#8a3347" stroke-width="5" stroke-linecap="round"/><path id="frown" d="M126 204Q150 190 174 204" fill="none" stroke="#8a3347" stroke-width="5" stroke-linecap="round"/><g id="mouth"><ellipse cx="150" cy="196" rx="22" ry="14" fill="#7a2638"/><ellipse cx="150" cy="205" rx="12" ry="6" fill="#ee7090"/></g></g>
+<g data-z="nose"><ellipse cx="150" cy="160" rx="38" ry="27" fill="#f48fa6"/><ellipse cx="138" cy="160" rx="5.5" ry="9" fill="#b94a66"/><ellipse cx="162" cy="160" rx="5.5" ry="9" fill="#b94a66"/><ellipse cx="140" cy="148" rx="10" ry="4" fill="#fff" opacity=".35"/></g>
+<g id="eyesOpen"><ellipse cx="118" cy="122" rx="17" ry="20" fill="#fff"/><ellipse cx="182" cy="122" rx="17" ry="20" fill="#fff"/>
+<g id="pupils"><circle cx="118" cy="124" r="10" fill="#2a1a10"/><circle cx="121" cy="119" r="3.5" fill="#fff"/><circle cx="182" cy="124" r="10" fill="#2a1a10"/><circle cx="185" cy="119" r="3.5" fill="#fff"/></g>
+<ellipse class="lid" cx="118" cy="122" rx="19" ry="22" fill="#f7b6c2" style="transform-origin:118px 100px"/><ellipse class="lid" cx="182" cy="122" rx="19" ry="22" fill="#f7b6c2" style="transform-origin:182px 100px"/></g>
+<g id="eyesHappy" fill="none" stroke="#2a1a10" stroke-width="5" stroke-linecap="round"><path d="M100 128Q118 106 136 128"/><path d="M164 128Q182 106 200 128"/></g>
+<g id="eyesShut" fill="none" stroke="#2a1a10" stroke-width="5" stroke-linecap="round"><path d="M102 124Q118 136 134 124"/><path d="M166 124Q182 136 198 124"/></g>
+<path d="M96 98Q118 86 138 98M162 98Q182 86 204 98" fill="none" stroke="#6b4a2e" stroke-width="5" stroke-linecap="round"/>
+<g id="hair"><path d="M70 100Q64 40 130 36Q196 32 232 98Q204 70 176 78Q152 56 124 80Q94 66 70 100Z" fill="#6b4a2e"/><path d="M118 40Q112 16 142 20Q126 28 138 40Z" fill="#6b4a2e"/><path d="M96 62Q130 44 170 56" stroke="#8a6440" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+</g>
+<g id="suds" fill="#fff" stroke="#bfe0ff" stroke-width="2"><circle cx="150" cy="62" r="18"/><circle cx="116" cy="70" r="13"/><circle cx="188" cy="68" r="14"/><circle cx="96" cy="150" r="12"/><circle cx="206" cy="144" r="13"/><circle cx="150" cy="250" r="20"/><circle cx="118" cy="226" r="14"/><circle cx="184" cy="232" r="15"/></g>
+</g></g>
+</g></g>
+</svg></div>
+<div id="zzz">Z z z</div><div id="night"></div><div id="bubble"></div><div id="cap"></div>
+</div>
+<div id="panel"></div>
+<div id="nav"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),svg=$('#svg'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),R=a=>a[Math.floor(Math.random()*a.length)];
+const S={hun:80,fun:80,eng:80,cln:80,coins:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('pig')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('pig',JSON.stringify(S))}catch(e){}};
+const clamp=v=>Math.max(0,Math.min(100,v));
+const NM={hun:['🥟','Сытость'],fun:['🎉','Радость'],eng:['⚡','Энергия'],cln:['🫧','Чистота']};
+$('#stats').innerHTML=Object.keys(NM).map(k=>`<div class="st">${NM[k][0]} ${NM[k][1]}<div class="bar"><i id="b_${k}"></i></div></div>`).join('');
+let room='living',busy=false,sleeping=false,wudu=false,light=true,selPr='Фаджр',bt,AC;
+const PR={'Фаджр':2,'Зухр':4,'Аср':4,'Магриб':3,'Иша':4};
+const FOODS={d:['🥟','Пельмени',28,0,0],a:['🍎','Яблоко',12,3,0],p:['🍕','Пицца',35,0,-6],m:['🍉','Арбуз',18,8,0],l:['🥛','Молоко',10,0,6]};
+const ROOMS={
+living:{n:'Гостиная',e:'🛋️',bg:'linear-gradient(#f1d6a8 0 60%,#a9794c 60%)',d:'<span class=d style="left:6%;top:10%;font-size:40px">🖼️</span><span class=d style="right:8%;top:8%;font-size:46px">🪟</span><span class=d style="left:2%;top:46%;font-size:72px">🛋️</span><span class=d style="right:4%;top:50%;font-size:54px">🪴</span>',
+ p:()=>'<button data-a=play>🎾 Играть</button><button data-a=tickle>🪶 Щекотать</button><button data-a=talk>🎤 Говорить</button><div id=talkRow><input id=inp placeholder="Скажи что-нибудь свину…" maxlength=80><button data-a=say>Сказать</button></div>'},
+kitchen:{n:'Кухня',e:'🍳',bg:'linear-gradient(#fff0c9 0 62%,#8d6b4a 62%),repeating-linear-gradient(90deg,transparent 0 38px,rgba(0,0,0,.07) 38px 40px)',d:'<span class=d style="left:3%;top:14%;font-size:78px">🧊</span><span class=d style="right:6%;top:8%;font-size:40px">⏲️</span><span class=d style="right:4%;top:44%;font-size:52px">🍳</span><span class=d style="left:4%;top:60%;font-size:36px">🍽️</span>',
+ p:()=>Object.entries(FOODS).map(([k,f])=>`<button data-f=${k}>${f[0]} ${f[1]}</button>`).join('')},
+bath:{n:'Ванная',e:'🛁',bg:'linear-gradient(#bfe6ee 0 62%,#7aa3ad 62%),repeating-linear-gradient(90deg,transparent 0 38px,rgba(255,255,255,.35) 38px 40px)',d:'<span class=d style="right:6%;top:6%;font-size:50px">🚿</span><span class=d style="left:3%;top:48%;font-size:78px">🛁</span><span class=d style="left:8%;top:10%;font-size:40px">🪞</span><span class=d style="right:6%;top:56%;font-size:34px">🧼</span>',
+ p:()=>'<button data-a=wash>🧼 Намылить и смыть</button><button data-a=shower>🚿 Душ</button>'},
+bed:{n:'Спальня',e:'🛏️',bg:'linear-gradient(#3b4a8a 0 62%,#6b4a2e 62%)',d:'<span class=d style="left:2%;top:36%;font-size:90px">🛏️</span><span class=d style="right:8%;top:8%;font-size:40px">🌙</span><span class=d style="left:18%;top:8%;font-size:20px">⭐ ✨ ⭐</span><span class=d style="right:6%;top:52%;font-size:40px">🧸</span>',
+ p:()=>'<button data-a=sleep>😴 Спать / проснуться</button><button data-a=light>💡 Свет</button>'},
+pray:{n:'Молельная',e:'🕌',bg:'linear-gradient(#2f6f5e 0 66%,#4b3a2a 66%)',d:'<div class=arch></div><span class=d style="left:42%;top:20%;font-size:40px">🕌</span><span class=d style="left:6%;top:10%;font-size:34px">🌙</span><span class=d style="right:6%;top:12%;font-size:30px">📖</span><span class=d style="right:7%;top:44%;font-size:30px">📿</span><span class=d style="left:5%;top:44%;font-size:13px;color:#fff;font-weight:700;opacity:.85">⬆ Кибла</span><div class=rug></div>',
+ p:()=>Object.keys(PR).map(k=>`<button data-p=${k} class="${k===selPr?'on':''}">${k} · ${PR[k]}</button>`).join('')+`<button data-a=wudu>${wudu?'✅':'💧'} Омовение</button><button data-a=pray>🤲 Начать намаз</button>`}
+};
+$('#nav').innerHTML=Object.entries(ROOMS).map(([k,r])=>`<button data-r=${k}><b>${r.e}</b>${r.n}</button>`).join('');
+function render(){for(const k in NM)$('#b_'+k).style.width=S[k]+'%';$('#coins').textContent='🪙 '+Math.floor(S.coins);svg.classList.toggle('sad',Math.min(S.hun,S.fun,S.eng,S.cln)<20&&!sleeping);save()}
+function tone(f1,f2,len,type='sawtooth',v=.4){if(room==='pray')return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),b=AC.createBiquadFilter(),t=AC.currentTime;o.type=type;b.type='bandpass';b.frequency.value=f1*3;b.Q.value=2;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(b);b.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+len+.05)}catch(e){}}
+const oink=(p=1,l=.25)=>tone(260*p,130*p,l);
+function say(t,ms=2400){const b=$('#bubble');b.textContent=t;b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),ms)}
+function cap(t){const c=$('#cap');c.textContent=t;c.style.display=t?'block':'none'}
+function pose(p){['p-takbir','p-fold','p-ruku','p-sujud','p-sit','tr','tl'].forEach(c=>svg.classList.remove(c));if(p)svg.classList.add(p)}
+function happy(ms=1400){svg.classList.add('happy');setTimeout(()=>svg.classList.remove('happy'),ms)}
+function talkFor(ms){svg.classList.add('talk');setTimeout(()=>svg.classList.remove('talk'),ms)}
+const A={squish:[{transform:'scale(1)'},{transform:'scale(1.12,.84)'},{transform:'scale(.94,1.1)'},{transform:'scale(1)'}],
+jump:[{transform:'scale(1)'},{transform:'scale(1.12,.84)',offset:.15},{transform:'translateY(-80px) scale(.92,1.1)',offset:.45},{transform:'translateY(0) scale(1.12,.84)',offset:.75},{transform:'scale(1)'}],
+shake:[{transform:'rotate(0)'},{transform:'rotate(-5deg)'},{transform:'rotate(5deg)'},{transform:'rotate(-4deg)'},{transform:'rotate(4deg)'},{transform:'rotate(0)'}]};
+function an(n,d=500,it=1){if(n==='jump')$('#shadow').animate([{transform:'scale(1)'},{transform:'scale(.65)',offset:.45},{transform:'scale(1)'}],{duration:d,iterations:it});return $('#char').animate(A[n],{duration:d,iterations:it,easing:'ease-in-out'}).finished}
+function fx(e,x,y,dy=-90,size=34){const s=$('#stage'),el=document.createElement('div');el.className='fx';el.textContent=e;el.style.fontSize=size+'px';el.style.left=x+'px';el.style.top=y+'px';s.appendChild(el);el.animate([{transform:'translateY(0)',opacity:1},{transform:`translateY(${dy}px)`,opacity:0}],{duration:1200}).onfinish=()=>el.remove()}
+const SW=()=>$('#stage').getBoundingClientRect();
+function rnd(e,n=5,dy=-90){const s=SW();for(let i=0;i<n;i++)setTimeout(()=>fx(e,s.width*(.25+Math.random()*.5),s.height*(.35+Math.random()*.3),dy),i*220)}
+function flyFood(e){return new Promise(res=>{const s=SW(),m=$('#mouth').getBoundingClientRect(),el=document.createElement('div');el.className='fx';el.style.fontSize='44px';el.textContent=e;el.style.left='0';el.style.top='0';$('#stage').appendChild(el);const x=m.left-s.left+m.width/2-20,y=m.top-s.top+m.height/2-20;el.animate([{transform:`translate(${s.width/2-20}px,${s.height}px) scale(1.2)`},{transform:`translate(${x}px,${y-50}px) scale(1)`,offset:.7},{transform:`translate(${x}px,${y}px) scale(.2)`,opacity:.2}],{duration:900,easing:'ease-in'}).onfinish=()=>{el.remove();res()}})}
+async function eat(k){const f=FOODS[k];if(S.hun>96){say('Я уже сыт… хрю');return}busy=true;svg.classList.add('yawn');say('Ааам!',900);await flyFood(f[0]);svg.classList.remove('yawn');svg.classList.add('chew');for(let i=0;i<3;i++)setTimeout(()=>oink(1.5,.08),i*500);rnd('✨',3,-50);await sleep(1800);svg.classList.remove('chew');happy();an('squish',500);say(R(['Вкуснотища! Хрю!','Ням-ням!','Ещё хочу!']));S.hun=clamp(S.hun+f[2]);S.fun=clamp(S.fun+f[3]);S.eng=clamp(S.eng+f[4]);S.coins+=1;busy=false;render()}
+async function play(){if(S.eng<15){say('Я устал… хрю…');return}busy=true;const s=SW(),b=document.createElement('div');b.className='fx';b.textContent='🎾';b.style.left='0';b.style.top='0';$('#stage').appendChild(b);b.animate([{transform:`translate(0,${s.height*.7}px)`},{transform:`translate(${s.width*.4}px,${s.height*.2}px)`,offset:.5},{transform:`translate(${s.width-40}px,${s.height*.7}px)`}],{duration:1600,easing:'ease-in-out'}).onfinish=()=>b.remove();$('#pupils').style.transform='translate(-5px,3px)';setTimeout(()=>$('#pupils').style.transform='translate(5px,3px)',800);happy(2600);oink(1.6,.2);say(R(['Ура! Играем!','Прыг-скок!']));await an('jump',700,2);rnd('⭐',4);S.fun=clamp(S.fun+25);S.eng=clamp(S.eng-12);S.coins+=2;busy=false;render()}
+async function tickle(){busy=true;happy(2200);talkFor(2000);say('Хи-хи-хрю! Щекотно!',2200);for(let i=0;i<4;i++){oink(1.7,.1);await an('squish',250);await sleep(80)}S.fun=clamp(S.fun+12);busy=false;render()}
+async function wash(k){busy=true;if(k==='wash'){svg.classList.add('suds');say('Пенка! Бульк!');for(let i=0;i<5;i++){rnd('🫧',1,-60);await an('shake',350)}}say('Смываем! Бррр!');for(let i=0;i<8;i++){const s=SW();fx('💧',s.width*(.35+Math.random()*.3),s.height*.12,s.height*.5,26);await sleep(220)}svg.classList.remove('suds');await an('shake',500,2);happy();say('Чистенький и свежий!');S.cln=clamp(S.cln+(k==='wash'?45:28));S.coins+=1;busy=false;render()}
+function setNight(){$('#night').classList.toggle('on',sleeping||!light)}
+function toggleSleep(){sleeping=!sleeping;svg.classList.toggle('sleep',sleeping);pose(sleeping?'p-sit':'');$('#zzz').style.display=sleeping?'block':'none';setNight();say(sleeping?'Хррр… zZz':'Доброе утро! Хрю!');render()}
+async function doWudu(){busy=true;for(const t of ['руки','рот и нос','лицо','руки до локтей','голова','ноги']){cap('Омовение: '+t);pose('p-fold');const s=SW();fx('💧',s.width*.5,s.height*.3,60,26);await sleep(900)}cap('');pose('');wudu=true;busy=false;say('Омовение готово ✨');$('#panel').innerHTML=ROOMS.pray.p()}
+async function pray(){if(!wudu){say('Сначала сделай омовение 💧');return}busy=true;const n=PR[selPr];let h='';const s=async(p,t,ms)=>{pose(p);cap(`${selPr} · ${h}${t}`);await sleep(ms)};
+for(let r=1;r<=n;r++){h=`ракаат ${r}/${n} · `;if(r===1)await s('p-takbir','Такбир: «Аллаху акбар»',1800);await s('p-fold','Кыям: аль-Фатиха и сура',2400);await s('p-ruku','Руку‘: «Субхана Раббиял-‘Азым»',2000);await s('','Выпрямиться: «Сами‘а Ллаху лиман хамидах»',1600);await s('p-sujud','Суджуд: «Субхана Раббиял-А‘ля»',2000);await s('p-sit','Короткое сидение',1100);await s('p-sujud','Второй суджуд',2000);if(r===n||(r===2&&n>2))await s('p-sit','Ташаххуд',2200)}
+h='';pose('p-sit');svg.classList.add('tr');cap(selPr+' · Салям направо');await sleep(1100);svg.classList.replace('tr','tl');cap(selPr+' · Салям налево');await sleep(1100);svg.classList.remove('tl');pose('');cap('');happy(2500);say('Да будет принято! 🤲',3000);S.fun=clamp(S.fun+20);S.coins+=n*2;wudu=false;busy=false;$('#panel').innerHTML=ROOMS.pray.p();render()}
+function speak(){const i=$('#inp'),t=i.value.trim();if(!t)return;i.value='';if(sleeping)toggleSleep();say('🐷 '+t+'… хрю!',4000);svg.classList.add('talk');let done=false;const end=()=>{if(!done){done=true;svg.classList.remove('talk')}};try{const u=new SpeechSynthesisUtterance(t);u.pitch=2;u.rate=1.25;u.lang='ru-RU';u.onend=end;u.onerror=end;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}setTimeout(end,Math.min(6000,600+t.length*90));an('squish',400);happy();S.fun=clamp(S.fun+3);render()}
+function go(r){if(busy)return;room=r;const o=ROOMS[r];$('#room').style.background=o.bg;$('#room').innerHTML=o.d;$('#panel').innerHTML=o.p();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));pose(sleeping?'p-sit':'');cap('');say({living:'Дома хорошо! Хрю!',kitchen:'Ммм, чем-то вкусно пахнет… 🥟',bath:'Бульк! Водичка!',bed:'Хочу спатьььь…',pray:'Здесь тихо и спокойно 🕌'}[r],2200)}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.r)};
+$('#panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){if(!busy){selPr=b.dataset.p;$('#panel').innerHTML=ROOMS.pray.p()}return}if(busy)return;if(sleeping&&b.dataset.a!=='sleep'){toggleSleep();return}
+const a=b.dataset.a;if(b.dataset.f)eat(b.dataset.f);else if(a==='play')play();else if(a==='tickle')tickle();else if(a==='wash'||a==='shower')wash(a);else if(a==='sleep')toggleSleep();else if(a==='light'){light=!light;setNight()}else if(a==='talk'){$('#talkRow').classList.toggle('on');$('#inp').focus()}else if(a==='say')speak();else if(a==='wudu')doWudu();else if(a==='pray')pray()};
+$('#panel').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='inp')speak()});
+svg.onclick=e=>{if(busy)return;if(sleeping){toggleSleep();return}const z=e.target.dataset.z||(e.target.closest('#head')?'head':'body');
+if(z==='nose'){oink(2,.15);an('shake',400);say('Апчхи!',1200)}
+else if(z==='belly'){oink(1.5,.2);$('#belly').animate([{transform:'scale(1)'},{transform:'scale(1.1,.9)'},{transform:'scale(.95,1.05)'},{transform:'scale(1)'}],{duration:400,iterations:2});happy();say('Хи-хи-хрю!',1400)}
+else if(z==='head'){oink(1.2+Math.random()*.4);an('squish',400);happy();say(R(['Приятно! Хрю!','Почеши за ушком!','Хочу пельмешек!']),1600)}
+else{oink(1);an('squish',400);say(R(['Хрю!','Ой!']),1200)}
+S.fun=clamp(S.fun+2);render()};
+addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),c=v=>Math.max(-1,Math.min(1,v*3));$('#pupils').style.transform=`translate(${c((e.clientX-r.left-r.width/2)/r.width)*5}px,${c((e.clientY-r.top-r.height*.35)/r.height)*4}px)`});
+setInterval(()=>{const c=R(['twL','twR']);svg.classList.add(c);setTimeout(()=>svg.classList.remove(c),350)},3500);
+setInterval(()=>{const o=room==='bed'?6:3;if(sleeping){S.eng=clamp(S.eng+o);S.hun=clamp(S.hun-.5)}else{S.hun=clamp(S.hun-1.5);S.fun=clamp(S.fun-1.2);S.eng=clamp(S.eng-.8);S.cln=clamp(S.cln-.7)}render();
+if(!sleeping&&!busy&&Math.random()<.3){const m=Math.min(S.hun,S.fun,S.eng,S.cln);if(m<40){const t=S.hun===m?'Я голодный… хочу на кухню 🥟':S.fun===m?'Мне скучно… поиграй со мной!':S.eng===m?'Хочу спатьььь… 😴':'Я весь грязный… в ванную 🛁';if(S.eng===m){svg.classList.add('yawn');setTimeout(()=>svg.classList.remove('yawn'),1500)}say(t)}}},3000);
+const HASH='dd2eeea848028d7d9299a8a9d31ed5c29a8da0ba77eba1028faae318a42de1e2';
+async function chk(){const v=$('#pw').value;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');if(h===HASH){$('#gate').remove();try{sessionStorage.setItem('ok','1')}catch(e){}}else{$('#gerr').textContent='Неверный пароль, попробуй ещё 🐽';$('#pw').value=''}}catch(e){$('#gerr').textContent='Не удалось проверить пароль'}}
+$('#gb').onclick=chk;$('#pw').onkeydown=e=>{if(e.key==='Enter')chk()};
+try{if(sessionStorage.getItem('ok')==='1')$('#gate').remove()}catch(e){}
+go('living');render();
+</script></body></html>
